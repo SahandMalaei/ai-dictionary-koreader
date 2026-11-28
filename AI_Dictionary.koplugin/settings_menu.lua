@@ -48,6 +48,7 @@ function SettingsMenu.edit_configuration_value(plugin, key, parse_as_literal)
     input_type = current_type == "number" and "number" or "text",
     description = (key == "word_sense_model" or key == "dictionary_model" or key == "explain_model")
       and "Leave blank to use Default text model. Uses the same text endpoint and API key."
+      or (key == "translation_language" and "Leave blank to use Output language.")
       or ((parse_as_literal or current_type == "table") and "Enter a Lua literal: string, number, boolean, or table." or nil),
     buttons = {
       {

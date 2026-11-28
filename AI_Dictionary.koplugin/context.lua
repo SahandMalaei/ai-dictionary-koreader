@@ -6,6 +6,8 @@ local Context = {}
 local Screen = Device.screen
 
 local MAX_HL = 2000
+-- A translation must cover the whole selection: room for a full screen of text, even in 3-byte scripts.
+local MAX_TRANSLATE = 8000
 local MAX_TITLE = 100
 
 local function clean_context_part(value)
@@ -194,9 +196,10 @@ function Context.build_query_context(plugin, reader_highlight_instance, dialog_t
     chapter_clause = ", chapter/part '" .. chapter_name .. "'"
   end
 
-  local safe_highlighted_text = clean_up_string(highlighted_text, MAX_HL)
+  local max_selection = dialog_title == "AI Translate" and MAX_TRANSLATE or MAX_HL
+  local safe_highlighted_text = clean_up_string(highlighted_text, max_selection)
   local selection_in_context = Context.get_selection_in_context(reader_highlight_instance, highlighted_text, 15)
-  local safe_selection_in_context = clean_up_string(selection_in_context, MAX_HL)
+  local safe_selection_in_context = clean_up_string(selection_in_context, max_selection)
   local selection_bounds = selected_text_screen_bounds(reader_highlight_instance)
 
   local display_selection = safe_highlighted_text

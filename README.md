@@ -15,6 +15,7 @@ AI Dictionary lets you look up words and idioms, understand references, and simp
 | **AI Dictionary** | Defines a word, phrase, or idiom in its current context, with pronunciation, usage tags, an example, synonyms, a simpler paraphrase, and etymology. |
 | **AI Explain** | Explains concepts, characters, places, and allusions in relation to your book. |
 | **AI Simplify** | Rewrites a difficult passage in simpler language. |
+| **AI Translate** | Translates the selected text into your translation language, using the passage around it to pick the right meaning. |
 
 Inside the answer popup:
 
@@ -67,12 +68,13 @@ Settings below follow the plugin's settings menu order, after **Check for update
 | --- | --- |
 | `update_check` | **Auto-check for updates:** toggle; checks at startup when enabled (`true` by default). |
 | `output_language` | Language of Dictionary, Explain, and experimental Word Sense definitions. The default is `"English"`. |
+| `translation_language` | Language AI Translate translates into. Blank (the default) or invalid uses `output_language`. |
 | `images` | Show Wikipedia images in Dictionary and Explain (`true` by default). |
 | `api_key` | Your provider's API key; shared by text and voice requests. |
 | `text_endpoint` | Full Chat Completions URL. |
 | `text_model` | Default model ID, used by any text-based feature group whose model is blank. |
-| `dictionary_model` | Optional model for Dictionary + Simplify; `""` uses `text_model`. Shares the text endpoint and API key. |
-| `dictionary_reasoning_effort` | Reasoning effort for Dictionary + Simplify; `""` sends no automatic reasoning parameters. Select an effort or **Use provider default** in settings. Supported levels depend on the provider and model. |
+| `dictionary_model` | Optional model for Dictionary + Simplify + Translate; `""` uses `text_model`. Shares the text endpoint and API key. |
+| `dictionary_reasoning_effort` | Reasoning effort for Dictionary + Simplify + Translate; `""` sends no automatic reasoning parameters. Select an effort or **Use provider default** in settings. Supported levels depend on the provider and model. |
 | `explain_model` | Optional model for Explain + reports; `""` uses `text_model`. Shares the text endpoint and API key. |
 | `explain_reasoning_effort` | Reasoning effort for Explain + reports; `""` uses the provider default. Supported levels depend on the provider and model. |
 | `voice_endpoint`, `voice_model`, `voice_voice` | Optional Android pronunciation settings. |
