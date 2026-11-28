@@ -68,6 +68,7 @@ Settings below follow the plugin's settings menu order, after **Check for update
 | `update_check` | **Auto-check for updates:** toggle; checks at startup when enabled (`true` by default). |
 | `output_language` | Language of Dictionary, Explain, and experimental Word Sense definitions. The default is `"English"`. |
 | `images` | Show Wikipedia images in Dictionary and Explain (`true` by default). |
+| `popup_position` | Where answer popups open: `"selection"` (next to the selected text, the default) or `"center"` (centre of the screen). Choose from **Popup position** in the plugin settings. |
 | `api_key` | Your provider's API key; shared by text and voice requests. |
 | `text_endpoint` | Full Chat Completions URL. |
 | `text_model` | Default model ID, used by any text-based feature group whose model is blank. |

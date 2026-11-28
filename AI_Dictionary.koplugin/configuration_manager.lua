@@ -5,6 +5,7 @@ ConfigurationManager.CORE_CONFIGURATION_KEYS = {
   "update_check",
   "output_language",
   "images",
+  "popup_position",
   "api_key",
   "text_endpoint",
   "text_model",
@@ -67,6 +68,7 @@ ConfigurationManager.CONFIGURATION_LABELS = {
   voice_voice = "Voice",
   tts_speed = "Voice speed",
   images = "Show images",
+  popup_position = "Popup position",
   debug_mode = "Debug mode",
   update_check = "Auto-check for updates:",
 }
@@ -99,6 +101,9 @@ function ConfigurationManager.normalize(configuration)
     configuration.output_language = "English"
   else
     configuration.output_language = configuration.output_language:match("^%s*(.-)%s*$")
+  end
+  if configuration.popup_position ~= "center" then
+    configuration.popup_position = "selection"
   end
   configuration.word_sense_active = configuration.word_sense_active == true
   local level = configuration.word_sense_level
@@ -152,6 +157,13 @@ end
 function ConfigurationManager.get_output_language()
   return ConfigurationManager.load().output_language or "English"
 end
+
+-- Where answer popups open: "selection" (next to the selected text, the default) or "center" (centre of the screen).
+function ConfigurationManager.get_popup_position()
+  return ConfigurationManager.load().popup_position == "center" and "center" or "selection"
+end
+
+ConfigurationManager.POPUP_POSITION_LABELS = { selection = "Near the selection", center = "Centre of the screen" }
 
 function ConfigurationManager.is_english_output()
   local language = ConfigurationManager.get_output_language():lower()
