@@ -34,7 +34,8 @@ function Actions.translate(plugin, reader_highlight_instance)
     "I'm reading '{title}' by '{author}'{chapter}. This is my selected text: \n'{selection}'\n" ..
     "This is the context where it appears; use it only to choose the right meaning, and don't translate it: '...{context}...'\n" ..
     "Translate all of the selected text into " .. language .. ". " ..
-    "Reply with the translation only: no notes, no quotation marks, no alternatives.")
+    "Reply with the translation only, with no notes or alternatives. Don't wrap it in quotation marks, " ..
+    "but keep the quotation marks that are part of the text, as in dialogue.")
 end
 
 function Actions.register(plugin)

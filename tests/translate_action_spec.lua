@@ -24,6 +24,9 @@ assert(call.title == "AI Translate" and call.preface == false and call.rhi == "r
 for _, piece in ipairs({ "Italian", "{selection}", "{context}", "{title}", "{author}", "{chapter}" }) do
   assert(call.query:find(piece, 1, true), piece)
 end
+-- Dialogue keeps its quotation marks: only quotes wrapping the whole answer are unwanted.
+assert(not call.query:find("no quotation marks", 1, true))
+assert(call.query:find("keep the quotation marks that are part of the text", 1, true))
 
 -- The language is read at query time: a change in the settings applies to the next translation.
 language = "Japanese"
