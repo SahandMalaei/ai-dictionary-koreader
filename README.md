@@ -68,7 +68,7 @@ Settings below follow the plugin's settings menu order, after **Check for update
 | --- | --- |
 | `update_check` | **Auto-check for updates:** toggle; checks at startup when enabled (`true` by default). |
 | `output_language` | Language of Dictionary, Explain, and experimental Word Sense definitions. The default is `"English"`. |
-| `translation_language` | Language AI Translate translates into. When missing or blank, `output_language` is used. |
+| `translation_language` | Language AI Translate translates into. Blank (the default) or invalid uses `output_language`. |
 | `images` | Show Wikipedia images in Dictionary and Explain (`true` by default). |
 | `api_key` | Your provider's API key; shared by text and voice requests. |
 | `text_endpoint` | Full Chat Completions URL. |

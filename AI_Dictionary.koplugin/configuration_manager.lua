@@ -103,8 +103,9 @@ function ConfigurationManager.normalize(configuration)
     configuration.images = true
   end
   configuration.output_language = valid_language(configuration.output_language) or "English"
-  configuration.translation_language = valid_language(configuration.translation_language)
-    or configuration.output_language
+  -- Blank means "use the output language"; the fallback is resolved when reading, never stored, so saving other
+  -- settings does not freeze it into configuration.lua.
+  configuration.translation_language = valid_language(configuration.translation_language) or ""
   configuration.word_sense_active = configuration.word_sense_active == true
   local level = configuration.word_sense_level
   if level ~= "Basic" and level ~= "Intermediate" and level ~= "Advanced" then
@@ -159,7 +160,10 @@ function ConfigurationManager.get_output_language()
 end
 
 function ConfigurationManager.get_translation_language()
-  return ConfigurationManager.load().translation_language or ConfigurationManager.get_output_language()
+  local configuration = ConfigurationManager.load()
+  local language = configuration.translation_language
+  if language and language ~= "" then return language end
+  return configuration.output_language or "English"
 end
 
 function ConfigurationManager.is_english_output()
@@ -290,6 +294,9 @@ function ConfigurationManager.display_value(key, value)
   end
   if type(key) == "string" and key:match("_reasoning_effort$") and (value == nil or value == "") then
     return "Use provider default"
+  end
+  if key == "translation_language" and (value == nil or value == "") then
+    return "Same as Output language"
   end
   if value == nil then
     return "Not set"
