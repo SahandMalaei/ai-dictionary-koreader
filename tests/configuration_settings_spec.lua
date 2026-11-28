@@ -69,4 +69,20 @@ for _, item in ipairs(Settings.get_items(plugin)) do
   if item.text:find("Additional parameters:", 1, true) == 1 then found_custom = true end
 end
 assert(found_custom, "valid custom settings should remain editable")
+-- Translation language: falls back to the output language when missing or invalid, and is editable in the menu.
+assert(Config.normalize({ output_language = "French" }).translation_language == "French")
+assert(Config.normalize({ translation_language = "  Italian " }).translation_language == "Italian")
+for _, invalid in ipairs({ false, {}, 12, " \t ", "bad\nlanguage", string.rep("x", 61) }) do
+  assert(Config.normalize({ output_language = "German", translation_language = invalid }).translation_language == "German")
+end
+configuration = Config.normalize({ translation_language = "Italian" })
+assert(Config.get_translation_language() == "Italian")
+local found_translation
+for _, item in ipairs(Settings.get_items(plugin)) do
+  if item.text == "Translation language: Italian" then
+    item.callback(); assert(edited.key == "translation_language" and edited.literal == false)
+    found_translation = true
+  end
+end
+assert(found_translation, "Translation language missing from the settings menu")
 print("configuration_settings_spec: upgrade defaults, feature editors, JSON preservation and menu hiding passed")

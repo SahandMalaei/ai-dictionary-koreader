@@ -4,6 +4,7 @@ local Parameters = require("request_parameters")
 ConfigurationManager.CORE_CONFIGURATION_KEYS = {
   "update_check",
   "output_language",
+  "translation_language",
   "images",
   "api_key",
   "text_endpoint",
@@ -52,11 +53,12 @@ ConfigurationManager.CONFIGURATION_LABELS = {
   api_key = "API key",
   text_endpoint = "Text endpoint URL",
   text_model = "Default text model",
-  dictionary_model = "Dictionary / Simplify model",
-  dictionary_reasoning_effort = "Dictionary / Simplify reasoning effort",
+  dictionary_model = "Dictionary / Simplify / Translate model",
+  dictionary_reasoning_effort = "Dictionary / Simplify / Translate reasoning effort",
   explain_model = "Explain / Report model",
   explain_reasoning_effort = "Explain / Report reasoning effort",
   output_language = "Output language",
+  translation_language = "Translation language",
   word_sense_active = "Word Sense",
   word_sense_level = "Word Sense reading level",
   word_sense_model = "Word Sense model",
@@ -79,6 +81,14 @@ function ConfigurationManager.get_configuration_path(plugin)
   return "AI_Dictionary.koplugin/configuration.lua"
 end
 
+-- A language name typed by the user, trimmed; nil when it is not a usable single-line name.
+local function valid_language(value)
+  if type(value) ~= "string" or value:match("^%s*$") or value:find("[%c\r\n]") or #value > 60 then
+    return nil
+  end
+  return value:match("^%s*(.-)%s*$")
+end
+
 function ConfigurationManager.normalize(configuration)
   if configuration.text_endpoint == nil then
     configuration.text_endpoint = configuration.provider
@@ -92,14 +102,9 @@ function ConfigurationManager.normalize(configuration)
   if configuration.images == nil then
     configuration.images = true
   end
-  if type(configuration.output_language) ~= "string"
-      or configuration.output_language:match("^%s*$")
-      or configuration.output_language:find("[%c\r\n]")
-      or #configuration.output_language > 60 then
-    configuration.output_language = "English"
-  else
-    configuration.output_language = configuration.output_language:match("^%s*(.-)%s*$")
-  end
+  configuration.output_language = valid_language(configuration.output_language) or "English"
+  configuration.translation_language = valid_language(configuration.translation_language)
+    or configuration.output_language
   configuration.word_sense_active = configuration.word_sense_active == true
   local level = configuration.word_sense_level
   if level ~= "Basic" and level ~= "Intermediate" and level ~= "Advanced" then
@@ -151,6 +156,10 @@ end
 
 function ConfigurationManager.get_output_language()
   return ConfigurationManager.load().output_language or "English"
+end
+
+function ConfigurationManager.get_translation_language()
+  return ConfigurationManager.load().translation_language or ConfigurationManager.get_output_language()
 end
 
 function ConfigurationManager.is_english_output()

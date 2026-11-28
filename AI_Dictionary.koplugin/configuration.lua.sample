@@ -2,6 +2,7 @@ local CONFIGURATION = {
     update_check = true,
     
     output_language = "English",
+    -- translation_language = "Italian", -- AI Translate's target language (default: output_language)
     images = true,
 
     api_key = "YOUR API KEY",
