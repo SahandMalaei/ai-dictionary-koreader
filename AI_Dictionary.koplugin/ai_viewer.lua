@@ -264,7 +264,7 @@ function AIViewer:init()
   local bottom_sheet_border_size = self.bottom_sheet and Size.line.thick or 0
   local bottom_sheet_max_height = math.max(1, screen_height - 2 * bottom_sheet_padding_v - 2 * bottom_sheet_border_size)
   local bottom_sheet_content_y = nil
-  if self.bottom_sheet_position ~= "top" then
+  if self.bottom_sheet_position ~= "top" and self.bottom_sheet_position ~= "center" then
     self.bottom_sheet_position = "bottom"
   end
   self.region = Geom:new {
@@ -536,7 +536,11 @@ function AIViewer:init()
       textw_height = self.height - non_text_height
     end
     local selection_bounds = self.bottom_sheet_selection_bounds
-    if type(selection_bounds) == "table"
+    if self.bottom_sheet_position == "center" then
+      -- "Popup position: Centre of the screen": centred vertically whatever the selection; laid out like "bottom"
+      local visible_height = self.height + 2 * bottom_sheet_border_size
+      bottom_sheet_content_y = math.max(bottom_sheet_padding_v, math.floor((screen_height - visible_height) / 2))
+    elseif type(selection_bounds) == "table"
         and type(selection_bounds.top) == "number"
         and type(selection_bounds.bottom) == "number" then
       local space_below = screen_height - bottom_sheet_padding_v - selection_bounds.bottom - bottom_sheet_selection_padding

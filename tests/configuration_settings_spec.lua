@@ -69,4 +69,20 @@ for _, item in ipairs(Settings.get_items(plugin)) do
   if item.text:find("Additional parameters:", 1, true) == 1 then found_custom = true end
 end
 assert(found_custom, "valid custom settings should remain editable")
+-- Popup position: near the selection by default, or the centre of the screen, chosen from a two-item list.
+assert(Config.normalize({}).popup_position == "selection")
+assert(Config.normalize({ popup_position = "center" }).popup_position == "center")
+for _, invalid in ipairs({ "middle", 3, false, {} }) do
+  assert(Config.normalize({ popup_position = invalid }).popup_position == "selection")
+end
+configuration = Config.normalize({})
+local position_item
+for _, item in ipairs(Settings.get_items(plugin)) do
+  if item.text == "Popup position: Near the selection" then position_item = item end
+end
+assert(position_item and #position_item.sub_item_table == 2, "Popup position missing from the settings menu")
+assert(position_item.sub_item_table[1].checked_func() and not position_item.sub_item_table[2].checked_func())
+position_item.sub_item_table[2].callback()
+assert(configuration.popup_position == "center" and Config.get_popup_position() == "center")
+assert(position_item.text_func() == "Popup position: Centre of the screen")
 print("configuration_settings_spec: upgrade defaults, feature editors, JSON preservation and menu hiding passed")

@@ -1,4 +1,5 @@
 local AnswerFormatter = require("answer_formatter")
+local Config = require("configuration_manager")
 local Device = require("device")
 local clean_up_string = require("string_cleanup")
 
@@ -215,7 +216,8 @@ function Context.build_query_context(plugin, reader_highlight_instance, dialog_t
     },
     display_selection = display_selection,
     selection_bounds = selection_bounds,
-    viewer_position = Context.get_viewer_position(reader_highlight_instance, selection_bounds),
+    viewer_position = Config.get_popup_position() == "center" and "center"
+      or Context.get_viewer_position(reader_highlight_instance, selection_bounds),
     selected_text = safe_highlighted_text,
     selection_context = safe_selection_in_context,
   }

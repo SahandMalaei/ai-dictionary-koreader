@@ -228,6 +228,29 @@ function SettingsMenu.get_items(plugin)
         help_text = "Use provider default sends no automatic reasoning parameters. Supported effort levels depend on the model. Unknown endpoints use custom JSON in configuration.lua.",
         sub_item_table = choices,
       })
+    elseif key == "popup_position" then
+      local function position_text()
+        return label .. ": " .. Config.POPUP_POSITION_LABELS[Config.get_popup_position()]
+      end
+      local choices = {}
+      for _, position in ipairs({ "selection", "center" }) do
+        choices[#choices + 1] = {
+          text = Config.POPUP_POSITION_LABELS[position],
+          radio = true,
+          checked_func = function() return Config.get_popup_position() == position end,
+          callback = ErrorBoundary.wrap("set popup position", function()
+            local updated_configuration = Config.load()
+            updated_configuration.popup_position = position
+            plugin:saveConfiguration(updated_configuration)
+          end),
+        }
+      end
+      table.insert(items, {
+        text = position_text(),
+        text_func = position_text,
+        help_text = "Where answer popups open: next to the selected text, or in the centre of the screen.",
+        sub_item_table = choices,
+      })
     elseif key == "word_sense_level" then
       local choices = {}
       for _, level in ipairs({ "Basic", "Intermediate", "Advanced" }) do
