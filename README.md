@@ -12,7 +12,7 @@ AI Dictionary lets you look up words and idioms, understand references, and simp
 
 | Action | What it does |
 | --- | --- |
-| **AI Dictionary** | Defines a word, phrase, or idiom in its current context, with pronunciation, usage tags, an example, synonyms, a simpler paraphrase, and etymology. |
+| **AI Dictionary** | Defines a word, phrase, or idiom in its current context, with pronunciation, usage tags, a translation into your translation language (unless it is English), an example, synonyms, a simpler paraphrase, and etymology. |
 | **AI Explain** | Explains concepts, characters, places, and allusions in relation to your book. |
 | **AI Simplify** | Rewrites a difficult passage in simpler language. |
 
@@ -67,6 +67,7 @@ Settings below follow the plugin's settings menu order, after **Check for update
 | --- | --- |
 | `update_check` | **Auto-check for updates:** toggle; checks at startup when enabled (`true` by default). |
 | `output_language` | Language of Dictionary, Explain, and experimental Word Sense definitions. The default is `"English"`. |
+| `translation_language` | Language of the **Translation** line in AI Dictionary answers. Blank (the default) or invalid uses `output_language`; English shows no Translation line. |
 | `images` | Show Wikipedia images in Dictionary and Explain (`true` by default). |
 | `api_key` | Your provider's API key; shared by text and voice requests. |
 | `text_endpoint` | Full Chat Completions URL. |

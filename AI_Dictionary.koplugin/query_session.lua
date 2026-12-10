@@ -52,13 +52,7 @@ local function close_selection_highlight(ui, keep_highlight)
   end
 end
 
-local function resolve_query(query, replacements)
-  local resolved_query = query
-  for key, value in pairs(replacements) do
-    resolved_query = resolved_query:gsub(key, value)
-  end
-  return resolved_query
-end
+local resolve_query = require("query_template").resolve
 
 function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictionary, display_selection, preface_with_selection, on_success, feature, on_complete, debug_prompt, session)
   local current_viewer = chatgpt_viewer

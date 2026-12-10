@@ -4,7 +4,7 @@ local PTF_HEADER = "\u{FFF1}"
 local PTF_BOLD_START = "\u{FFF2}"
 local PTF_BOLD_END = "\u{FFF3}"
 
-local DICTIONARY_SECTION_LABELS = { "Definition", "Example", "Synonyms", "Paraphrase", "Etymology" }
+local DICTIONARY_SECTION_LABELS = { "Translation", "Definition", "Example", "Synonyms", "Paraphrase", "Etymology" }
 
 function AnswerFormatter.ptf_bold(s)
   return PTF_BOLD_START .. s .. PTF_BOLD_END

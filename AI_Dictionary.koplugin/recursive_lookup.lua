@@ -170,7 +170,8 @@ function RecursiveLookup:lookup(selection, popup_context)
 
   local messages, path, prompt
   if self.is_dictionary then
-    prompt = DictionaryPrompt.for_popup_selection(selection, popup_context, self.context.selection_context)
+    prompt = DictionaryPrompt.for_popup_selection(selection, popup_context, self.context.selection_context,
+      Config.get_translation_language())
     if self.image_protocol then prompt = prompt .. WikipediaImage.prompt_suffix end
     messages = {}
   else

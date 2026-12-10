@@ -114,8 +114,13 @@ end
 
 local function clip(s, n)
   s = s or ""
-  if #s > n then return s:sub(1, n) end
-  return s
+  if #s <= n then return s end
+  -- s is valid UTF-8 here: while the byte after the cut continues a character, move the cut back before it
+  local cut = n
+  while cut > 0 and s:byte(cut + 1) >= 0x80 and s:byte(cut + 1) <= 0xBF do
+    cut = cut - 1
+  end
+  return s:sub(1, cut)
 end
 
 local function clean_up_string(s, len)

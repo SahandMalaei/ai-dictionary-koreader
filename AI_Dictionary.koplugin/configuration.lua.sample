@@ -2,6 +2,7 @@ local CONFIGURATION = {
     update_check = true,
     
     output_language = "English",
+    -- translation_language = "Italian", -- language of the Translation line in AI Dictionary answers; blank or missing uses output_language; English shows no Translation line
     images = true,
 
     api_key = "YOUR API KEY",

@@ -3,6 +3,7 @@ local _ = require("gettext")
 
 local ErrorBoundary = require("error_boundary")
 local DictionaryPrompt = require("dictionary_prompt")
+local Config = require("configuration_manager")
 
 local Actions = {}
 
@@ -15,8 +16,9 @@ function Actions.explain(plugin, reader_highlight_instance)
 end
 
 function Actions.dictionary(plugin, reader_highlight_instance)
+  -- The language is read at query time, so a change in the settings applies to the next lookup.
   return plugin:Query(reader_highlight_instance, "AI Dictionary", true,
-    DictionaryPrompt.for_book_selection())
+    DictionaryPrompt.for_book_selection(Config.get_translation_language()))
 end
 
 function Actions.simplify(plugin, reader_highlight_instance)
