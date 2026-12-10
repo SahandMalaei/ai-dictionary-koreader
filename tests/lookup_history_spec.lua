@@ -18,6 +18,7 @@ package.loaded.configuration_manager = {
   is_images_enabled = function() return true end,
   is_debug_mode_enabled = function() return false end,
   is_english_output = function() return true end,
+  get_translation_language = function() return "Italian" end,
 }
 package.loaded.context = { build_query_context = function()
   return {
