@@ -1,6 +1,6 @@
 local GestureDetector = require("device/gesturedetector")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
+local _ = require("plugin_i18n")
 
 local Actions = require("actions")
 local ErrorBoundary = require("error_boundary")

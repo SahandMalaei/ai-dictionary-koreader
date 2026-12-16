@@ -1,7 +1,8 @@
 local InputDialog = require("ui/widget/inputdialog")
 local InfoMessage = require("ui/widget/infomessage")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
+local _ = require("plugin_i18n")
+local T = _.template
 
 local Config = require("configuration_manager")
 local ErrorBoundary = require("error_boundary")
@@ -19,11 +20,11 @@ end
 function SettingsMenu.save_configuration(plugin, configuration)
   local ok, err = Config.save(plugin, configuration)
   if not ok then
-    show_message("Could not save configuration.lua:\n" .. tostring(err))
+    show_message(T(_("Could not save configuration.lua:\n%1"), tostring(err)))
     return false
   end
 
-  show_message("AI Dictionary settings saved.")
+  show_message(_("AI Dictionary settings saved."))
   return true
 end
 
@@ -43,12 +44,12 @@ function SettingsMenu.edit_configuration_value(plugin, key, parse_as_literal)
 
   local input_dialog
   input_dialog = InputDialog:new {
-    title = "Edit " .. label,
+    title = T(_("Edit %1"), _(label)),
     input = input_value,
     input_type = current_type == "number" and "number" or "text",
     description = (key == "word_sense_model" or key == "dictionary_model" or key == "explain_model")
-      and "Leave blank to use Default text model. Uses the same text endpoint and API key."
-      or ((parse_as_literal or current_type == "table") and "Enter a Lua literal: string, number, boolean, or table." or nil),
+      and _("Leave blank to use Default text model. Uses the same text endpoint and API key.")
+      or ((parse_as_literal or current_type == "table") and _("Enter a Lua literal: string, number, boolean, or table.") or nil),
     buttons = {
       {
         {
@@ -67,7 +68,7 @@ function SettingsMenu.edit_configuration_value(plugin, key, parse_as_literal)
             if current_type == "number" then
               new_value = tonumber(raw_value)
               if new_value == nil then
-                show_message("Please enter a valid number.")
+                show_message(_("Please enter a valid number."))
                 return
               end
             elseif current_type == "boolean" then
@@ -75,7 +76,7 @@ function SettingsMenu.edit_configuration_value(plugin, key, parse_as_literal)
             elseif parse_as_literal or current_type == "table" then
               local parsed_value, parse_error = Config.parse_lua_literal(raw_value)
               if parsed_value == nil then
-                show_message("Please enter a valid non-nil Lua value.\n" .. tostring(parse_error or ""))
+                show_message(T(_("Please enter a valid non-nil Lua value.\n%1"), tostring(parse_error or "")))
                 return
               end
               new_value = parsed_value
@@ -99,10 +100,10 @@ function SettingsMenu.edit_new_configuration_literal(plugin, key)
   if Config.CONFIG_ONLY_CONFIGURATION_KEYS[key] then return end
   local value_dialog
   value_dialog = InputDialog:new {
-    title = "Set " .. key,
+    title = T(_("Set %1"), key),
     input = "\"\"",
     input_type = "text",
-    description = "Enter a Lua literal: string, number, boolean, or table.",
+    description = _("Enter a Lua literal: string, number, boolean, or table."),
     buttons = {
       {
         {
@@ -117,7 +118,7 @@ function SettingsMenu.edit_new_configuration_literal(plugin, key)
           callback = ErrorBoundary.wrap("save new setting value", function()
             local value, parse_error = Config.parse_lua_literal(value_dialog:getInputText())
             if value == nil then
-              show_message("Please enter a valid non-nil Lua value.\n" .. tostring(parse_error or ""))
+              show_message(T(_("Please enter a valid non-nil Lua value.\n%1"), tostring(parse_error or "")))
               return
             end
 
@@ -139,10 +140,10 @@ end
 function SettingsMenu.add_configuration_value(plugin)
   local key_dialog
   key_dialog = InputDialog:new {
-    title = "Add setting",
+    title = _("Add setting"),
     input = "",
     input_type = "text",
-    description = "Enter a Lua identifier, for example: additional_parameters",
+    description = _("Enter a Lua identifier, for example: additional_parameters"),
     buttons = {
       {
         {
@@ -157,25 +158,25 @@ function SettingsMenu.add_configuration_value(plugin)
           callback = ErrorBoundary.wrap("continue adding setting", function()
             local key = key_dialog:getInputText()
             if not Config.is_lua_identifier(key) then
-              show_message("Setting names must be Lua identifiers.")
+              show_message(_("Setting names must be Lua identifiers."))
               return
             end
             if Config.DEPRECATED_CONFIGURATION_KEYS[key] then
-              show_message("That setting is no longer used.")
+              show_message(_("That setting is no longer used."))
               return
             end
             if Config.CONFIG_ONLY_CONFIGURATION_KEYS[key] then
-              show_message("Edit that setting in configuration.lua.")
+              show_message(_("Edit that setting in configuration.lua."))
               return
             end
             if Config.CORE_CONFIGURATION_KEY_SET[key] then
-              show_message("That setting is already available in settings.")
+              show_message(_("That setting is already available in settings."))
               return
             end
 
             local configuration = Config.load()
             if configuration[key] ~= nil then
-              show_message("That setting already exists.")
+              show_message(_("That setting already exists."))
               return
             end
 
@@ -195,7 +196,7 @@ function SettingsMenu.get_items(plugin)
   local configuration = Config.load()
   local items = {
     {
-      text = "Check for updates now",
+      text = _("Check for updates now"),
       callback = ErrorBoundary.wrap("manual update check", function()
         plugin:checkForUpdates()
       end),
@@ -205,14 +206,14 @@ function SettingsMenu.get_items(plugin)
 
   local function add_value_item(key)
     local value = configuration[key]
-    local label = Config.CONFIGURATION_LABELS[key] or tostring(key)
+    local label = _(Config.CONFIGURATION_LABELS[key] or tostring(key))
     written[key] = true
 
     if type(key) == "string" and key:match("_reasoning_effort$") then
       local choices = {}
-      for _, effort in ipairs(Parameters.EFFORTS) do
+      for _index, effort in ipairs(Parameters.EFFORTS) do
         choices[#choices + 1] = {
-          text = effort == "" and "Use provider default" or effort,
+          text = effort == "" and _("Use provider default") or effort,
           radio = true,
           checked_func = function() return Config.load()[key] == effort end,
           callback = ErrorBoundary.wrap("set reasoning effort", function()
@@ -225,14 +226,14 @@ function SettingsMenu.get_items(plugin)
       table.insert(items, {
         text = label .. ": " .. Config.display_value(key, value),
         text_func = function() return label .. ": " .. Config.display_value(key, Config.load()[key]) end,
-        help_text = "Use provider default sends no automatic reasoning parameters. Supported effort levels depend on the model. Unknown endpoints use custom JSON in configuration.lua.",
+        help_text = _("Use provider default sends no automatic reasoning parameters. Supported effort levels depend on the model. Unknown endpoints use custom JSON in configuration.lua."),
         sub_item_table = choices,
       })
     elseif key == "word_sense_level" then
       local choices = {}
-      for _, level in ipairs({ "Basic", "Intermediate", "Advanced" }) do
+      for _index, level in ipairs({ "Basic", "Intermediate", "Advanced" }) do
         choices[#choices + 1] = {
-          text = level,
+          text = _(level),
           radio = true,
           checked_func = function() return Config.load().word_sense_level == level end,
           callback = ErrorBoundary.wrap("set Word Sense reading level", function()
@@ -245,7 +246,7 @@ function SettingsMenu.get_items(plugin)
       table.insert(items, {
         text = label .. ": " .. value,
         text_func = function() return label .. ": " .. Config.load().word_sense_level end,
-        help_text = "Your reading level. Basic gives the most vocabulary help; Advanced marks only difficult words and expressions.",
+        help_text = _("Your reading level. Basic gives the most vocabulary help; Advanced marks only difficult words and expressions."),
         sub_item_table = choices,
       })
     elseif type(value) == "boolean" or Config.BOOLEAN_CONFIGURATION_KEYS[key] then
