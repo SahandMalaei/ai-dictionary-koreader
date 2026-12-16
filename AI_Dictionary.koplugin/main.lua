@@ -10,6 +10,7 @@ local QuerySession = require("query_session")
 local SettingsMenu = require("settings_menu")
 local TTS = require("tts")
 local Updater = require("updater")
+local _ = require("plugin_i18n")
 
 local Benedict = InputContainer:new {
   name = "benedict",
@@ -102,14 +103,14 @@ end
 function Benedict:addToMainMenu(menu_items)
   return ErrorBoundary.call("build main menu", function()
     menu_items.ai_dictionary_lookups_report = {
-      text = "AI Dictionary Lookups Report",
+      text = _("AI Dictionary Lookups Report"),
       sorting_hint = "search",
       callback = ErrorBoundary.wrap("open lookups report", function()
         self:showLookupsReportRequestDialog()
       end),
     }
     menu_items.ai_dictionary_settings = {
-      text = "AI Dictionary settings",
+      text = _("AI Dictionary settings"),
       sorting_hint = "more_tools",
       sub_item_table_func = function()
         return self:getSettingsMenuItems()

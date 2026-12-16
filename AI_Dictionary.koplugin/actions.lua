@@ -1,5 +1,5 @@
 local Device = require("device")
-local _ = require("gettext")
+local _ = require("plugin_i18n")
 
 local ErrorBoundary = require("error_boundary")
 local DictionaryPrompt = require("dictionary_prompt")

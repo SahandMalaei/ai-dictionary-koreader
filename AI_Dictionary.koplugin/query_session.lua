@@ -13,6 +13,8 @@ local REQUEST_TIMEOUT_SECONDS = require("constants").network.request_timeout_sec
 local TTS = require("tts")
 local queryAI = require("ai_query")
 local WikipediaImage = require("wikipedia_image")
+local _ = require("plugin_i18n")
+local T = _.template
 
 local QuerySession = {}
 
@@ -329,7 +331,7 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
     end,
     on_error = function(err)
       if session and (session.cancelled or session.stream_finished) then return end
-      update_viewer("Error querying AI: " .. tostring(err), nil, {
+      update_viewer(T(_("Error querying AI: %1"), tostring(err)), nil, {
         user_scroll_enabled = true,
         on_deep_dive = false,
         text_lookup_enabled = false,
@@ -386,7 +388,7 @@ function QuerySession.stream_plain_answer(chatgpt_viewer, message_history, on_co
       end
     end,
     on_error = function(err)
-      update_viewer("Error querying AI: " .. tostring(err), { user_scroll_enabled = true })
+      update_viewer(T(_("Error querying AI: %1"), tostring(err)), { user_scroll_enabled = true })
       if on_complete then
         on_complete()
       end
@@ -418,7 +420,7 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
   local session = { cancelled = false }
   local chatgpt_viewer = AIViewer:new {
     title = dialog_title,
-    text = ONLINE_WAIT_MESSAGE,
+    text = _(ONLINE_WAIT_MESSAGE),
     benedict = plugin,
     lookup_session = session,
     user_scroll_enabled = false,

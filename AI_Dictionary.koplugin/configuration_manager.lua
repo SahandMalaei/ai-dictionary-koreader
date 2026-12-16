@@ -1,5 +1,6 @@
 local ConfigurationManager = {}
 local Parameters = require("request_parameters")
+local _ = require("plugin_i18n")
 
 ConfigurationManager.CORE_CONFIGURATION_KEYS = {
   "update_check",
@@ -277,20 +278,20 @@ end
 function ConfigurationManager.display_value(key, value)
   if (key == "word_sense_model" or key == "dictionary_model" or key == "explain_model")
       and (value == nil or value == "") then
-    return "Use default text model"
+    return _("Use default text model")
   end
   if type(key) == "string" and key:match("_reasoning_effort$") and (value == nil or value == "") then
-    return "Use provider default"
+    return _("Use provider default")
   end
   if value == nil then
-    return "Not set"
+    return _("Not set")
   end
   if type(value) == "string" and value:match("%S") == nil then
-    return "Not set"
+    return _("Not set")
   end
   if key == "api_key" and type(value) == "string" and value ~= "" then
     if #value <= 10 then
-      return "set"
+      return _("set")
     end
     return value:sub(1, 6) .. "..." .. value:sub(-4)
   end
