@@ -211,7 +211,7 @@ function SettingsMenu.get_items(plugin)
 
     if type(key) == "string" and key:match("_reasoning_effort$") then
       local choices = {}
-      for _, effort in ipairs(Parameters.EFFORTS) do
+      for _index, effort in ipairs(Parameters.EFFORTS) do
         choices[#choices + 1] = {
           text = effort == "" and _("Use provider default") or effort,
           radio = true,
@@ -231,7 +231,7 @@ function SettingsMenu.get_items(plugin)
       })
     elseif key == "word_sense_level" then
       local choices = {}
-      for _, level in ipairs({ "Basic", "Intermediate", "Advanced" }) do
+      for _index, level in ipairs({ "Basic", "Intermediate", "Advanced" }) do
         choices[#choices + 1] = {
           text = _(level),
           radio = true,
