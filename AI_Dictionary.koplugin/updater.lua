@@ -18,7 +18,7 @@ local REQUEST_TIMEOUT_SECONDS = require("constants").network.request_timeout_sec
 local UPDATE_PROMPT_COOLDOWN_SECONDS = 7 * 24 * 60 * 60
 local LAST_UPDATE_PROMPT_INTERACTION_SETTING =
     "ai_dictionary_last_update_prompt_interaction"
-local REPO_OWNER = "SahandMalaei"
+local REPO_OWNER = "Juansero29"
 local REPO_NAME = "ai-dictionary-koreader"
 local LATEST_RELEASE_URL = "https://api.github.com/repos/" .. REPO_OWNER .. "/" .. REPO_NAME .. "/releases/latest"
 local PLUGIN_DIR_NAME = "AI_Dictionary.koplugin"
@@ -209,6 +209,16 @@ local function is_updater_temp(relative)
   return relative:match("^%.update%-") ~= nil
 end
 
+local function is_lfs_pointer(path)
+  local file = io.open(path, "rb")
+  if not file then
+    return false
+  end
+  local head = file:read(200) or ""
+  file:close()
+  return head:find("git%-lfs%.github%.com/spec/v1", 1) ~= nil
+end
+
 local function find_extracted_plugin_dir(root)
   local found
   util.findFiles(root, function(path)
@@ -279,7 +289,11 @@ local function apply_update(plugin_dir, extracted_plugin_dir)
   end
 
   for relative, source_path in pairs(new_files) do
-    if not is_preserved_config(relative) and not is_preserved_user_data(relative) then
+    -- GitHub source archives store large images as LFS pointers. Keep the
+    -- real file already on the device instead of replacing it with that pointer.
+    if is_lfs_pointer(source_path) then
+      -- preserved
+    elseif not is_preserved_config(relative) and not is_preserved_user_data(relative) then
       local destination = path_join(plugin_dir, relative)
       local ok, err = ensure_parent_dir(destination)
       if not ok then
