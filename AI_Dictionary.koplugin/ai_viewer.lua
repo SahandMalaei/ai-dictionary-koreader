@@ -11,6 +11,7 @@ Displays some text in a scrollable view.
 local BD = require("ui/bidi")
 local Blitbuffer = require("ffi/blitbuffer")
 local Button = require("ui/widget/button")
+local ButtonDialog = require("ui/widget/buttondialog")
 local ButtonTable = require("ui/widget/buttontable")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local CheckButton = require("ui/widget/checkbutton")
@@ -358,6 +359,17 @@ function AIViewer:init()
       hold_callback = self.default_hold_callback,
     },
   }
+  if self.onAskQuestion and self.text_lookup_enabled then
+    table.insert(default_buttons, {
+      text = _("Ask"),
+      callback = function()
+        if not self:isTextLookupPending() then
+          self:askAnotherQuestion()
+        end
+      end,
+      hold_callback = self.default_hold_callback,
+    })
+  end
   if self.onPronunciation then
     table.insert(default_buttons, {
       text = _("🔉"),
@@ -1021,39 +1033,70 @@ function AIViewer:onForwardingPanRelease(arg, ges)
   return self.movable:onMovablePanRelease(arg, ges)
 end
 
+function AIViewer:copySelection(text, start_idx, end_idx)
+  if not Device:hasClipboard() then return end
+  Device.input.setClipboardText(text)
+  UIManager:show(Notification:new {
+    text = start_idx == end_idx and _("Word copied to clipboard.")
+        or _("Selection copied to clipboard."),
+  })
+end
+
+function AIViewer:startSelectionLookup(text, hold_duration, start_idx, end_idx, to_source_index_func)
+  local cleaned_text = PopupLookup.clean_selection(text)
+  if cleaned_text == "" or not self.text_selection_callback then return end
+  self.text_lookup_enabled = false
+  local text_widget = self.scroll_text_w and self.scroll_text_w.text_widget
+  local selection_context = text_widget and PopupLookup.context_from_charlist(
+    text_widget.charlist, start_idx, end_idx) or ""
+  local callback = self.text_selection_callback
+  if self.text_selection_started_callback then
+    ErrorBoundary.call("prepare selected popup lookup", self.text_selection_started_callback)
+  end
+  local pending = { cancelled = false, completed = false }
+  pending.action = ErrorBoundary.wrap("start selected popup lookup", function()
+    if pending.cancelled then return end
+    pending.completed = true
+    callback(cleaned_text, selection_context, hold_duration, start_idx, end_idx, to_source_index_func)
+  end)
+  self.pending_text_lookup = pending
+  self:refreshHistoryButtons()
+  UIManager:scheduleIn(TEXT_LOOKUP_HIGHLIGHT_DELAY_SECONDS, pending.action)
+end
+
 function AIViewer:handleTextSelection(text, hold_duration, start_idx, end_idx, to_source_index_func)
   if self:isTextLookupPending() then return end
-  if self.text_lookup_enabled and self.text_selection_callback then
-    local cleaned_text = PopupLookup.clean_selection(text)
-    if cleaned_text == "" then return end
-    self.text_lookup_enabled = false
-    local text_widget = self.scroll_text_w and self.scroll_text_w.text_widget
-    local selection_context = text_widget and PopupLookup.context_from_charlist(
-      text_widget.charlist, start_idx, end_idx) or ""
-    local callback = self.text_selection_callback
-    if self.text_selection_started_callback then
-      ErrorBoundary.call("prepare selected popup lookup", self.text_selection_started_callback)
-    end
-    local pending = { cancelled = false, completed = false }
-    pending.action = ErrorBoundary.wrap("start selected popup lookup", function()
-      if pending.cancelled then return end
-      pending.completed = true
-      callback(cleaned_text, selection_context, hold_duration, start_idx, end_idx, to_source_index_func)
-    end)
-    self.pending_text_lookup = pending
-    self:refreshHistoryButtons()
-    -- Keep TextBoxWidget's marker-style highlight visible long enough for the
-    -- selection to be perceived before replacing the popup with a loading state.
-    UIManager:scheduleIn(TEXT_LOOKUP_HIGHLIGHT_DELAY_SECONDS, pending.action)
-    return
-  end
+  local can_lookup = self.text_lookup_enabled and type(self.text_selection_callback) == "function"
+  if not can_lookup and not Device:hasClipboard() then return end
+
+  local dialog
+  local buttons = {}
   if Device:hasClipboard() then
-    Device.input.setClipboardText(text)
-    UIManager:show(Notification:new {
-      text = start_idx == end_idx and _("Word copied to clipboard.")
-          or _("Selection copied to clipboard."),
+    table.insert(buttons, {
+      {
+        text = _("Copy"),
+        callback = function()
+          UIManager:close(dialog)
+          self:copySelection(text, start_idx, end_idx)
+        end,
+      },
     })
   end
+  if can_lookup then
+    table.insert(buttons, {
+      {
+        text = _("Look up"),
+        callback = function()
+          UIManager:close(dialog)
+          self:startSelectionLookup(text, hold_duration, start_idx, end_idx, to_source_index_func)
+        end,
+      },
+    })
+  end
+  dialog = ButtonDialog:new {
+    buttons = buttons,
+  }
+  UIManager:show(dialog)
 end
 
 function AIViewer:handleTextLookupTap(text_widget, ges)

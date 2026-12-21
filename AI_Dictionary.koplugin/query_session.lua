@@ -25,7 +25,7 @@ local function output_language_suffix()
   if Config.is_english_output() then return "" end
   local language = Config.get_output_language()
   return "\n\nWrite the user-visible answer in " .. language .. ". " ..
-      "Keep machine-readable metadata, the exact English Wikipedia article title, formatting markers, " ..
+      "Keep machine-readable metadata, the Wikipedia article title in " .. language .. ", formatting markers, " ..
       "and required dictionary section labels exactly as specified. Translate only the user-visible content."
 end
 
@@ -241,7 +241,7 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
   end
 
   local function visible_response(response)
-    if not session or not session.image_protocol then
+    if not session or not session.image_protocol or session.skip_wikipedia_metadata then
       return response, true
     end
     local title, visible, complete = WikipediaImage.parse_response(response)
@@ -256,6 +256,9 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
   local function update_viewer(answer, final_debug_prompt, update_options)
     if session and session.cancelled then return end
     last_rendered_answer = answer
+    if session and session.answer_prefix then
+      answer = session.answer_prefix .. answer
+    end
     current_viewer = AnswerFormatter.render_answer(
       current_viewer,
       is_dictionary,
@@ -494,7 +497,7 @@ function QuerySession.regenerate(plugin, chatgpt_viewer)
   end
   local old_images = chatgpt_viewer.images
   chatgpt_viewer.images = nil
-  local updated_viewer = chatgpt_viewer:update(ONLINE_WAIT_MESSAGE, nil, {
+    local updated_viewer = chatgpt_viewer:update(_(ONLINE_WAIT_MESSAGE), nil, {
     user_scroll_enabled = false,
     text_lookup_enabled = false,
   })

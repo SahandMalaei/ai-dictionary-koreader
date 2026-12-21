@@ -1,6 +1,6 @@
 -- Run from the repository root: luajit tests/configuration_settings_spec.lua
 package.path = "./AI_Dictionary.koplugin/?.lua;" .. package.path
-package.loaded.gettext = function(value) return value end
+package.loaded.gettext = setmetatable({ current_lang = "C" }, { __call = function(_, value) return value end })
 package.loaded.logger = { err = function(err) error(err) end }
 local shown
 package.loaded["ui/uimanager"] = {
