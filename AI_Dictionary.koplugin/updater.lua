@@ -18,7 +18,7 @@ local REQUEST_TIMEOUT_SECONDS = require("constants").network.request_timeout_sec
 local UPDATE_PROMPT_COOLDOWN_SECONDS = 7 * 24 * 60 * 60
 local LAST_UPDATE_PROMPT_INTERACTION_SETTING =
     "ai_dictionary_last_update_prompt_interaction"
-local REPO_OWNER = "Juansero29"
+local REPO_OWNER = "SahandMalaei"
 local REPO_NAME = "ai-dictionary-koreader"
 local LATEST_RELEASE_URL = "https://api.github.com/repos/" .. REPO_OWNER .. "/" .. REPO_NAME .. "/releases/latest"
 local PLUGIN_DIR_NAME = "AI_Dictionary.koplugin"
