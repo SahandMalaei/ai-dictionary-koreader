@@ -22,11 +22,11 @@ local STREAM_UPDATE_TOKEN_INTERVAL = 10
 local ONLINE_WAIT_MESSAGE = "Getting the answer..."
 
 local function output_language_suffix()
-  if Config.is_english_output() then return "" end
-  local language = Config.get_output_language()
-  return "\n\nWrite the user-visible answer in " .. language .. ". " ..
-      "Keep machine-readable metadata, the Wikipedia article title in " .. language .. ", formatting markers, " ..
-      "and required dictionary section labels exactly as specified. Translate only the user-visible content."
+  local PromptI18n = require("prompt_i18n")
+  local plugin_language = PromptI18n.language()
+  if plugin_language == "en" and Config.is_english_output() then return "" end
+  local language = plugin_language == "en" and Config.get_output_language() or PromptI18n.language_name()
+  return PromptI18n.answer_language_suffix(language)
 end
 
 local state = {
@@ -405,6 +405,9 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
   local ui = plugin.ui
   local context = Context.build_query_context(plugin, reader_highlight_instance, dialog_title)
   local query_text = resolve_query(query, context.replacements)
+  if dialog_title ~= "AI Dictionary" and dialog_title ~= "AI Explain" then
+    query_text = query_text .. output_language_suffix()
+  end
   close_selection_highlight(ui, true)
   if dialog_title == "AI Dictionary" or dialog_title == "AI Explain" then
     return RecursiveLookup.start {
@@ -463,6 +466,7 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
 end
 
 function QuerySession.start_report(report_viewer, report_prompt)
+  report_prompt = report_prompt .. output_language_suffix()
   state.last_query = report_prompt
   state.last_preface_with_selection = false
   state.last_display_selection = ""

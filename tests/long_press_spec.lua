@@ -5,7 +5,9 @@ local requests, errors, scheduled = {}, {}, {}
 local native_popups, native_dictionaries, native_highlights = 0, 0, 0
 local clipboard = true
 package.loaded.device = { hasClipboard = function() return clipboard end }
-package.loaded.gettext = function(text) return text end
+package.loaded.gettext = setmetatable({ current_lang = "C" }, {
+  __call = function(_, text) return text end,
+})
 package.loaded.logger = { err = function(err) errors[#errors + 1] = err end }
 package.loaded["device/gesturedetector"] = { LONG_HOLD_INTERVAL_S = 3 }
 package.loaded["ui/uimanager"] = {

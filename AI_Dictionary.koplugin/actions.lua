@@ -3,15 +3,13 @@ local _ = require("plugin_i18n")
 
 local ErrorBoundary = require("error_boundary")
 local DictionaryPrompt = require("dictionary_prompt")
+local PromptI18n = require("prompt_i18n")
 
 local Actions = {}
 
 function Actions.explain(plugin, reader_highlight_instance)
   return plugin:Query(reader_highlight_instance, "AI Explain", false,
-    "I'm reading '{title}' by '{author}'{chapter}. This is my highlighted text: \n'{selection}'\n" ..
-    "This is the text context where it appears (use it only as a hint, and don't let it limit your scope): '...{context}...'\n" ..
-    "Explain it and dive deep in relation to the book, and help me understand it better (like Amazon Kindle's X-Ray, but more concise). " ..
-    "No spoilers if it's fiction. Use Markdown emphasis (*x*) when it helps understanding. Keep your explanation brief (under 90 words, ONLY ONE PARAGRAPH), and ask no questions at the end.")
+    PromptI18n.explain())
 end
 
 function Actions.dictionary(plugin, reader_highlight_instance)
@@ -21,9 +19,7 @@ end
 
 function Actions.simplify(plugin, reader_highlight_instance)
   return plugin:Query(reader_highlight_instance, "AI Simplify", false,
-    "I'm an advanced language learner. I'm reading '{title}' by '{author}'{chapter}. This is my highlighted text: \n'{selection}'\n" ..
-    "This is the context where it appears: '...{context}...'\n" ..
-    "Rewrite and simplify it to make it more understandable. Brevity is also important. Give just one output and not several options. Ask no questions at the end.")
+    PromptI18n.simplify())
 end
 
 function Actions.register(plugin)

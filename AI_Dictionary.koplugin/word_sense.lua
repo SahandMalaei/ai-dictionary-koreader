@@ -90,8 +90,10 @@ function WordSense:refresh(force)
   local configuration = Config.load()
   local model = configuration.word_sense_model ~= "" and configuration.word_sense_model
     or configuration.text_model or "gpt-5-nano"
+  local PromptI18n = require("prompt_i18n")
   local scope = table.concat({
-    configuration.word_sense_level, configuration.output_language, model, configuration.text_endpoint or "",
+    configuration.word_sense_level, configuration.output_language, PromptI18n.language(),
+    model, configuration.text_endpoint or "",
     configuration.word_sense_reasoning_effort, tostring(configuration.word_sense_parameters_json),
     tostring(configuration.text_endpoint_type or configuration.endpoint_type or ""),
     Config.serialize_lua_value(configuration.additional_parameters),
@@ -261,8 +263,13 @@ end
 
 function WordSense:request(chunk)
   local configuration = self.configuration
+  local PromptI18n = require("prompt_i18n")
+  local meaning_language = configuration.output_language
+  if PromptI18n.language() ~= "en" then
+    meaning_language = PromptI18n.language_name()
+  end
   local messages = Prompt.messages(chunk, chunk.context,
-    configuration.word_sense_level, configuration.output_language)
+    configuration.word_sense_level, meaning_language)
   local key = self.scope .. "\n" .. chunk.id
   local job = self.requests:reserve(key, self:priority_page(chunk), self.source:current_page())
   if not job then return end -- Retry when a nearer request finishes and frees a slot.

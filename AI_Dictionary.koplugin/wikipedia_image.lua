@@ -19,6 +19,9 @@ local METADATA_CLOSE = "</aidictionary-wikipedia>"
 
 local function wikipedia_language()
   local ok_labels, labels = pcall(require, "dictionary_labels")
+  if ok_labels and type(labels.code_for_answers) == "function" then
+    return labels.code_for_answers()
+  end
   local ok_config, config = pcall(require, "configuration_manager")
   if ok_labels and ok_config and type(labels.code_from_output_language) == "function" then
     return labels.code_from_output_language(config.get_output_language())
@@ -31,25 +34,17 @@ function WikipediaImage.language()
 end
 
 local function build_prompt_suffix(subject)
-  local language = wikipedia_language()
-  return [[
-
-Before the user-visible answer, output exactly one metadata line in this form:
-<aidictionary-wikipedia>FULL title of the article on the ]] .. language .. [[ Wikipedia, plus a disambiguation hint if necessary (e.g. (Video Game)), or None</aidictionary-wikipedia>
-Choose a title only when ]] .. subject .. [[ can be represented accurately by one specific subject that definitely has an article on the ]] .. language .. [[ Wikipedia with a representative lead image (strong candidates: famous people, tools, companies, games, movies, books, food items, animals and vegetables). Otherwise use None. Output this metadata line first, then follow all the original answer instructions exactly.]]
+  return require("prompt_i18n").wikipedia_suffix(subject, wikipedia_language())
 end
 
 function WikipediaImage.prompt_suffix()
-  return build_prompt_suffix("the selected text")
+  return build_prompt_suffix(require("prompt_i18n").wikipedia_subject_selection())
 end
 
 function WikipediaImage.prompt_suffix_for_deep_dive(focus)
   focus = tostring(focus or ""):gsub("[%c%s]+", " "):gsub("^%s+", ""):gsub("%s+$", "")
   if focus == "" then return WikipediaImage.prompt_suffix() end
-  return build_prompt_suffix(
-    'the current deep-dive focus "' .. focus ..
-    '" (not the original selected text or any previous step)'
-  )
+  return build_prompt_suffix(require("prompt_i18n").wikipedia_subject_focus(focus))
 end
 
 function WikipediaImage.required_viewport_height()

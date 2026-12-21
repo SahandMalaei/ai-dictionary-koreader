@@ -326,6 +326,16 @@ function GetText.gettext(msgid)
   return koreader_gettext(msgid)
 end
 
+function GetText.language()
+  local lang = normalize_lang(current_ui_language())
+  if not lang then return "en" end
+  local short = lang:lower():match("^(%a+)") or "en"
+  if translations[short] or translations[lang] then
+    return short
+  end
+  return "en"
+end
+
 setmetatable(GetText, {
   __call = function(_, msgid)
     return GetText.gettext(msgid)

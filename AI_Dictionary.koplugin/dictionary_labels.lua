@@ -48,6 +48,18 @@ function DictionaryLabels.code_from_output_language(name)
   return CODE_BY_NAME[tostring(name or ""):lower()] or "en"
 end
 
+function DictionaryLabels.code_for_answers()
+  local ok_prompt, prompt = pcall(require, "prompt_i18n")
+  if ok_prompt and type(prompt.language) == "function" and prompt.language() ~= "en" then
+    return prompt.language()
+  end
+  local ok_config, config = pcall(require, "configuration_manager")
+  if ok_config and type(config.get_output_language) == "function" then
+    return DictionaryLabels.code_from_output_language(config.get_output_language())
+  end
+  return "en"
+end
+
 function DictionaryLabels.for_code(code)
   return BY_CODE[code] or ENGLISH
 end

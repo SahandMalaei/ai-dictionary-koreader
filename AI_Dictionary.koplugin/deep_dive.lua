@@ -1,3 +1,5 @@
+local PromptI18n = require("prompt_i18n")
+
 local DeepDive = {}
 
 local function trim(text)
@@ -45,11 +47,7 @@ function DeepDive.build_prompt(path)
   end
 
   local focus = tostring(path[#path] or "")
-  return "Deep dive journey: " .. table.concat(path, " -> ") .. ".\n" ..
-      "Continue the AI Explain journey by explaining the current focus, '" .. focus .. "', " ..
-      "in relation to the original highlighted text, its book context, and the previous steps. " ..
-      "No spoilers if it's fiction. Use Markdown emphasis (*x*) when it helps understanding. " ..
-      "Keep your explanation brief (under 90 words, ONLY ONE PARAGRAPH), and ask no questions at the end."
+  return PromptI18n.deep_dive(path, focus)
 end
 
 return DeepDive

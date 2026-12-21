@@ -9,8 +9,7 @@ local PTF_BOLD_START = "\u{FFF2}"
 local PTF_BOLD_END = "\u{FFF3}"
 
 local function section_labels_for(plugin)
-  return DictionaryLabels.parse_list(
-    DictionaryLabels.code_from_output_language(Config.get_output_language()))
+  return DictionaryLabels.parse_list(DictionaryLabels.code_for_answers())
 end
 
 function AnswerFormatter.ptf_bold(s)
