@@ -133,9 +133,10 @@ local function format_entries_for_prompt(entries)
   local lines = {}
   for _, entry in ipairs(entries) do
     if entry.lookup and entry.lookup ~= "" then
-      table.insert(lines, "Lookup: " .. entry.lookup)
+      local PromptI18n = require("prompt_i18n")
+      table.insert(lines, PromptI18n.report_lookup_label() .. entry.lookup)
       if entry.context and entry.context ~= "" then
-        table.insert(lines, "Context: " .. entry.context)
+        table.insert(lines, PromptI18n.report_context_label() .. entry.context)
       end
       table.insert(lines, "")
     end
@@ -145,16 +146,8 @@ local function format_entries_for_prompt(entries)
 end
 
 local function build_prompt(entries, timeframe)
-  return "Analyze these AI Dictionary lookups from the timeframe '" .. timeframe.label .. "'. " ..
-      "Use only the attached lookup data. Generate a concise language learning report in exactly this format:\n\n" ..
-      "Number of lookups: x\n\n" ..
-      "Main pattern:\n" ..
-      "[Find a pattern in the lookups, something that has learning value]\n\n" ..
-      "Practice:\n" ..
-      "[Up to 10 fill-in-the-blank questions (as long as there are enough lookups) with the most useful lookups]\n" ..
-      "Answers: [the answers to the questions, separated by commas and each preceded by a number (e.g. 1. x, 2. y, etc.). make sure the answers are adapted to the context of the questions.]\n\n" ..
-      "Attached lookups, without dates:\n\n" ..
-      format_entries_for_prompt(entries)
+  local label = require("plugin_i18n")(timeframe.label)
+  return require("prompt_i18n").report(label, format_entries_for_prompt(entries))
 end
 
 local function load_entries(plugin_path, timeframe)

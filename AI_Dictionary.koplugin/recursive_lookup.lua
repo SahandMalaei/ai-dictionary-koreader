@@ -10,6 +10,7 @@ local PopupLookup = require("popup_lookup")
 local TTS = require("tts")
 local WikipediaImage = require("wikipedia_image")
 local save_lookup_entry = require("lookups_log")
+local _ = require("plugin_i18n")
 
 local RecursiveLookup = {}
 RecursiveLookup.__index = RecursiveLookup
@@ -64,7 +65,7 @@ end
 function RecursiveLookup:show(entry)
   local viewer = AIViewer:new {
     title = self.title,
-    text = entry.answer_text or "Getting the answer...",
+    text = entry.answer_text or _("Getting the answer..."),
     header_text = entry.header_text,
     images = entry.image_descriptor and { entry.image_descriptor } or nil,
     benedict = self.plugin,
@@ -77,6 +78,7 @@ function RecursiveLookup:show(entry)
     end or nil,
     onDeepDive = entry.succeeded and entry.deep_dive_callback or false,
     deep_dive_focus = entry.deep_dive_focus,
+    onAskQuestion = self.ask_callback,
     text_selection_callback = entry.text_lookup_callback,
     text_lookup_enabled = entry.text_lookup_enabled == true,
     user_scroll_enabled = entry.finished == true,
@@ -142,6 +144,9 @@ function RecursiveLookup:run(entry)
         else
           entry.message_history[#entry.message_history + 1] = { role = "assistant", content = answer }
         end
+        if self.is_dictionary then
+          entry.message_history[#entry.message_history + 1] = { role = "assistant", content = answer }
+        end
       end,
       self.feature,
       function()
@@ -171,7 +176,7 @@ function RecursiveLookup:lookup(selection, popup_context)
   local messages, path, prompt
   if self.is_dictionary then
     prompt = DictionaryPrompt.for_popup_selection(selection, popup_context, self.context.selection_context)
-    if self.image_protocol then prompt = prompt .. WikipediaImage.prompt_suffix end
+    if self.image_protocol then prompt = prompt .. WikipediaImage.prompt_suffix() end
     messages = {}
   else
     path = copy_list(current.deep_dive_path)
@@ -188,6 +193,57 @@ function RecursiveLookup:lookup(selection, popup_context)
   self:detach_current()
   self.history:append(entry)
   self:run(entry)
+end
+
+function RecursiveLookup:ask(question)
+  local entry = self.history:current()
+  local viewer = entry and entry.current_viewer
+  if not entry or entry.cancelled or not entry.finished or not viewer then return end
+  if viewer:isTextLookupPending() then return end
+  question = tostring(question or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  if question == "" then return end
+
+  local messages = entry.message_history
+  if messages[#messages].role ~= "assistant" then
+    messages[#messages + 1] = { role = "assistant", content = entry.answer_text or "" }
+  end
+  local prompt = question .. (self.language_suffix or "")
+  messages[#messages + 1] = { role = "user", content = prompt }
+
+  self:detach_current()
+  local prefix = (entry.answer_text or "") .. "\n\n" .. _("User: ") .. question .. "\n\n" .. _("ChatGPT: ")
+  entry.answer_prefix = prefix
+  entry.skip_wikipedia_metadata = true
+  entry.finished = false
+  entry.succeeded = false
+  entry.stream_finished = false
+  entry.answer_text = prefix .. _("Getting the answer...")
+  self:show(entry)
+  entry.query_start_action = ErrorBoundary.wrap("start follow-up question", function()
+    entry.query_start_action = nil
+    if entry.cancelled or self.history:current() ~= entry then return end
+    self.stream_answer(
+      entry.current_viewer, messages, false, entry.selection, false,
+      function(answer)
+        entry.succeeded = true
+        messages[#messages + 1] = { role = "assistant", content = answer }
+      end,
+      self.feature,
+      function()
+        if entry.cancelled then return end
+        entry.finished = true
+        entry.answer_prefix = nil
+        local current_viewer = entry.current_viewer
+        if current_viewer then
+          entry.answer_text = current_viewer.text
+          entry.text_lookup_enabled = current_viewer.text_lookup_enabled
+          current_viewer:refreshHistoryButtons()
+        end
+      end,
+      Config.is_debug_mode_enabled() and prompt or nil, entry
+    )
+  end)
+  UIManager:scheduleIn(0.01, entry.query_start_action)
 end
 
 function RecursiveLookup:regenerate()
@@ -211,6 +267,7 @@ function RecursiveLookup.start(options)
   self.history = LookupHistory.new(dispose_entry)
   self.navigate_callback = ErrorBoundary.wrap("navigate answer history", function(offset) self:navigate(offset) end)
   self.lookup_callback = ErrorBoundary.wrap("start recursive lookup", function(...) self:lookup(...) end)
+  self.ask_callback = ErrorBoundary.wrap("ask follow-up question", function(question) self:ask(question) end)
   self.regenerate_callback = ErrorBoundary.wrap("regenerate history answer", function() self:regenerate() end)
   self.close_callback = ErrorBoundary.wrap("close answer history", function()
     self.history:clear()
@@ -219,7 +276,7 @@ function RecursiveLookup.start(options)
   end)
   local prompt = self.query_text
   self.query_text = nil
-  if self.image_protocol then prompt = prompt .. WikipediaImage.prompt_suffix end
+  if self.image_protocol then prompt = prompt .. WikipediaImage.prompt_suffix() end
   prompt = prompt .. self.language_suffix
   local entry = self:new_entry(self.context.display_selection, self.context.selection_context,
     { { role = "user", content = prompt } },

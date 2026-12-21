@@ -178,20 +178,21 @@ end
 
 function Context.build_query_context(plugin, reader_highlight_instance, dialog_title)
   local ui = plugin.ui
+  local PromptI18n = require("prompt_i18n")
   local title, author =
-    ui.document:getProps().title or "Unknown Title",
+    ui.document:getProps().title or PromptI18n.unknown_title(),
     ui.document:getProps().authors
   if type(author) == "table" then
     author = table.concat(author, ", ")
   end
-  author = (author and author ~= "" and author) or "Unknown Author"
+  author = (author and author ~= "" and author) or PromptI18n.unknown_author()
 
-  local highlighted_text = tostring(reader_highlight_instance.selected_text.text) or "Nothing highlighted"
+  local highlighted_text = tostring(reader_highlight_instance.selected_text.text) or PromptI18n.nothing_highlighted()
 
   local chapter_clause = ""
   local chapter_name = Context.get_current_chapter_name(plugin)
   if chapter_name then
-    chapter_clause = ", chapter/part '" .. chapter_name .. "'"
+    chapter_clause = PromptI18n.chapter_clause(chapter_name)
   end
 
   local safe_highlighted_text = clean_up_string(highlighted_text, MAX_HL)

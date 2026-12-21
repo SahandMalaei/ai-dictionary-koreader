@@ -48,7 +48,9 @@ package.loaded["ui/widget/textboxwidget"] = Text
 package.loaded["ui/widget/container/framecontainer"] = Frame
 package.loaded["ui/widget/inputdialog"] = {}
 package.loaded["ui/widget/infomessage"] = Text
-package.loaded.gettext = function(text) return text end
+package.loaded.gettext = setmetatable({ current_lang = "C" }, {
+  __call = function(_, text) return text end,
+})
 package.loaded.ai_query = function(messages, callbacks)
   local request = { messages = messages, callbacks = callbacks, page = encoded, cancels = 0 }
   requests[#requests + 1] = request

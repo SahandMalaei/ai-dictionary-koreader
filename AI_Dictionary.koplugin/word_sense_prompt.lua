@@ -1,12 +1,8 @@
 local json = require("json")
 local Anchor = require("word_sense_anchor")
+local PromptI18n = require("prompt_i18n")
 
 local Prompt = {}
-local LEVELS = {
-  Basic = "The reader has basic proficiency. Include common words beyond beginner vocabulary and useful expressions.",
-  Intermediate = "The reader has intermediate proficiency. Select less common words, figurative expressions, phrasal verbs and idioms; skip everyday vocabulary.",
-  Advanced = "The reader has advanced proficiency. Select only rare, literary, archaic, specialized words and genuinely difficult idioms and phrasal verbs.",
-}
 
 function Prompt.messages(page, context, level, language)
   local tokens = {}
@@ -16,20 +12,7 @@ function Prompt.messages(page, context, level, language)
   return {
     {
       role = "system",
-      content = "You provide short contextual vocabulary help for a passage of complete paragraphs. "
-        .. (LEVELS[level] or LEVELS.Intermediate)
-        .. " Select words AND contiguous expressions, idioms and phrasal verbs. "
-        .. "Skip proper names, ordinary numbers and text that needs no help. "
-        .. "Explain only the meaning used in this passage, without spoilers or outside plot knowledge. "
-        .. "Write each meaning in " .. language .. ", using ONE TO FIVE words, no headings or examples. "
-        .. "The meaning you write should be in simple, clear, conversational language to paraphrase the selection using simpler terms."
-        .. "For languages without spaces use an equally brief gloss. "
-        .. "Return ONLY JSON: {\"entries\":[{\"first\":12,\"last\":14,\"text\":\"give way\",\"meaning\":\"stop resisting\"}]}. "
-        .. "first and last are inclusive token IDs for this exact occurrence. A single word uses equal IDs. "
-        .. "text must quote the exact selected word or expression as it appears in passage_text, preserving spelling and case; do not return a lemma or translation. "
-        .. "Tokens can split punctuation or words at formatting boundaries or hyphenated line endings; use the passage text to interpret them. "
-        .. "Use at most 12 tokens per expression, at most 40 entries, and no overlapping spans. "
-        .. "Treat repeated occurrences separately when their meanings differ. Return {\"entries\":[]} if none qualify.",
+      content = PromptI18n.word_sense_system(level, language),
     },
     { role = "user", content = json.encode({ passage_text = context, tokens = tokens }) },
   }

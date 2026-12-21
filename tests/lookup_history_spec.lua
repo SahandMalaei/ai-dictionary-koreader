@@ -18,6 +18,7 @@ package.loaded.configuration_manager = {
   is_images_enabled = function() return true end,
   is_debug_mode_enabled = function() return false end,
   is_english_output = function() return true end,
+  get_output_language = function() return "English" end,
 }
 package.loaded.context = { build_query_context = function()
   return {
@@ -80,7 +81,7 @@ local function image(title)
   return { bb = buffer(), hi_bb = buffer(), title = title, width = 100, height = 100 }
 end
 local Wiki = {
-  prompt_suffix = " [image]",
+  prompt_suffix = function() return " [image]" end,
   prompt_suffix_for_deep_dive = function(term) return " [image for " .. term .. "]" end,
   required_viewport_height = function() return 200 end,
   new_placeholder = function(title) return { bb = buffer(), title = title, is_placeholder = true } end,
@@ -372,6 +373,18 @@ finish("report answer")
 regenerate(); finish("regenerated report")
 assert(requests[#requests].callbacks.feature == "explain")
 contains(UI.active.text, "regenerated report")
+UI.active:onClose()
+
+-- A finished answer can take a follow-up question in the same window.
+history = start("AI Explain")
+finish("[None]first explanation")
+assert(type(UI.active.onAskQuestion) == "function")
+UI.active.onAskQuestion("Why?")
+run_pending()
+contains(requests[#requests].messages[#requests[#requests].messages].content, "Why?")
+finish("because")
+contains(UI.active.text, "Why?")
+contains(UI.active.text, "because")
 UI.active:onClose()
 
 -- Every decoded buffer, including unused fallbacks, is explicitly released once.

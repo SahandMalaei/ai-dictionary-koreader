@@ -13,6 +13,8 @@ local REQUEST_TIMEOUT_SECONDS = require("constants").network.request_timeout_sec
 local TTS = require("tts")
 local queryAI = require("ai_query")
 local WikipediaImage = require("wikipedia_image")
+local _ = require("plugin_i18n")
+local T = _.template
 
 local QuerySession = {}
 
@@ -20,11 +22,11 @@ local STREAM_UPDATE_TOKEN_INTERVAL = 10
 local ONLINE_WAIT_MESSAGE = "Getting the answer..."
 
 local function output_language_suffix()
-  if Config.is_english_output() then return "" end
-  local language = Config.get_output_language()
-  return "\n\nWrite the user-visible answer in " .. language .. ". " ..
-      "Keep machine-readable metadata, the exact English Wikipedia article title, formatting markers, " ..
-      "and required dictionary section labels exactly as specified. Translate only the user-visible content."
+  local PromptI18n = require("prompt_i18n")
+  local plugin_language = PromptI18n.language()
+  if plugin_language == "en" and Config.is_english_output() then return "" end
+  local language = plugin_language == "en" and Config.get_output_language() or PromptI18n.language_name()
+  return PromptI18n.answer_language_suffix(language)
 end
 
 local state = {
@@ -239,7 +241,7 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
   end
 
   local function visible_response(response)
-    if not session or not session.image_protocol then
+    if not session or not session.image_protocol or session.skip_wikipedia_metadata then
       return response, true
     end
     local title, visible, complete = WikipediaImage.parse_response(response)
@@ -254,6 +256,9 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
   local function update_viewer(answer, final_debug_prompt, update_options)
     if session and session.cancelled then return end
     last_rendered_answer = answer
+    if session and session.answer_prefix then
+      answer = session.answer_prefix .. answer
+    end
     current_viewer = AnswerFormatter.render_answer(
       current_viewer,
       is_dictionary,
@@ -329,7 +334,7 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
     end,
     on_error = function(err)
       if session and (session.cancelled or session.stream_finished) then return end
-      update_viewer("Error querying AI: " .. tostring(err), nil, {
+      update_viewer(T(_("Error querying AI: %1"), tostring(err)), nil, {
         user_scroll_enabled = true,
         on_deep_dive = false,
         text_lookup_enabled = false,
@@ -386,7 +391,7 @@ function QuerySession.stream_plain_answer(chatgpt_viewer, message_history, on_co
       end
     end,
     on_error = function(err)
-      update_viewer("Error querying AI: " .. tostring(err), { user_scroll_enabled = true })
+      update_viewer(T(_("Error querying AI: %1"), tostring(err)), { user_scroll_enabled = true })
       if on_complete then
         on_complete()
       end
@@ -400,6 +405,9 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
   local ui = plugin.ui
   local context = Context.build_query_context(plugin, reader_highlight_instance, dialog_title)
   local query_text = resolve_query(query, context.replacements)
+  if dialog_title ~= "AI Dictionary" and dialog_title ~= "AI Explain" then
+    query_text = query_text .. output_language_suffix()
+  end
   close_selection_highlight(ui, true)
   if dialog_title == "AI Dictionary" or dialog_title == "AI Explain" then
     return RecursiveLookup.start {
@@ -418,7 +426,7 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
   local session = { cancelled = false }
   local chatgpt_viewer = AIViewer:new {
     title = dialog_title,
-    text = ONLINE_WAIT_MESSAGE,
+    text = _(ONLINE_WAIT_MESSAGE),
     benedict = plugin,
     lookup_session = session,
     user_scroll_enabled = false,
@@ -458,6 +466,7 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
 end
 
 function QuerySession.start_report(report_viewer, report_prompt)
+  report_prompt = report_prompt .. output_language_suffix()
   state.last_query = report_prompt
   state.last_preface_with_selection = false
   state.last_display_selection = ""
@@ -492,7 +501,7 @@ function QuerySession.regenerate(plugin, chatgpt_viewer)
   end
   local old_images = chatgpt_viewer.images
   chatgpt_viewer.images = nil
-  local updated_viewer = chatgpt_viewer:update(ONLINE_WAIT_MESSAGE, nil, {
+    local updated_viewer = chatgpt_viewer:update(_(ONLINE_WAIT_MESSAGE), nil, {
     user_scroll_enabled = false,
     text_lookup_enabled = false,
   })

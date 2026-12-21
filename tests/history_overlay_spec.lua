@@ -118,10 +118,12 @@ package.loaded["ui/geometry"] = Widget
 package.loaded["ui/bidi"] = {}
 package.loaded["ffi/util"] = { template = function(text) return text end }
 package.loaded.util = {}
-package.loaded.gettext = function(text) return text end
+package.loaded.gettext = setmetatable({ current_lang = "C" }, {
+  __call = function(_, text) return text end,
+})
 package.loaded.logger = { err = function(message) error(message) end }
 for _, name in ipairs({ "container/widgetcontainer", "container/inputcontainer", "container/movablecontainer",
-    "checkbutton", "inputdialog", "linewidget", "notification", "verticalspan", "titlebar" }) do
+    "checkbutton", "inputdialog", "buttondialog", "linewidget", "notification", "verticalspan", "titlebar" }) do
   package.loaded["ui/widget/" .. name] = Widget
 end
 package.loaded["ui/gesturerange"] = Widget
