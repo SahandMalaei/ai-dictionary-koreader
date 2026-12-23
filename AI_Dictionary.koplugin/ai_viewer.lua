@@ -363,7 +363,7 @@ function AIViewer:init()
   if self.onSaveNote then
     table.insert(default_buttons, {
       id = "save_note",
-      text = _("Note"),
+      text = "\u{F044}", -- Font Awesome pencil-square-o from KOReader's symbol font
       enabled = self.save_note_enabled == true,
       callback = function()
         self:SaveAsNote()
