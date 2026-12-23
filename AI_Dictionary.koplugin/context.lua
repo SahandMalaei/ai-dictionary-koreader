@@ -1,5 +1,6 @@
 local AnswerFormatter = require("answer_formatter")
 local Device = require("device")
+local util = require("util")
 local clean_up_string = require("string_cleanup")
 
 local Context = {}
@@ -205,6 +206,13 @@ function Context.build_query_context(plugin, reader_highlight_instance, dialog_t
     display_selection = safe_highlighted_text
   end
 
+  local reader_selection = reader_highlight_instance.selected_text
+  if type(reader_selection) == "table" and reader_selection.pos0 and reader_selection.pos1 then
+    reader_selection = util.tableDeepCopy(reader_selection)
+  else
+    reader_selection = nil
+  end
+
   return {
     replacements = {
       ["{title}"] = clean_up_string(title, MAX_TITLE),
@@ -218,6 +226,7 @@ function Context.build_query_context(plugin, reader_highlight_instance, dialog_t
     viewer_position = Context.get_viewer_position(reader_highlight_instance, selection_bounds),
     selected_text = safe_highlighted_text,
     selection_context = safe_selection_in_context,
+    reader_selection = reader_selection,
   }
 end
 

@@ -75,6 +75,11 @@ function RecursiveLookup:show(entry)
     onPronunciation = entry.tts_request and function()
       self.plugin:playDictionaryPronunciation(entry.tts_request)
     end or nil,
+    onSaveNote = self.save_note_callback and function()
+      return self.save_note_callback(entry.raw_answer)
+    end or nil,
+    save_note_enabled = entry.succeeded == true and entry.raw_answer ~= nil
+      and entry.raw_answer:match("%S") ~= nil,
     onDeepDive = entry.succeeded and entry.deep_dive_callback or false,
     deep_dive_focus = entry.deep_dive_focus,
     text_selection_callback = entry.text_lookup_callback,
@@ -134,6 +139,7 @@ function RecursiveLookup:run(entry)
       self.is_dictionary,
       function(answer)
         entry.succeeded = true
+        entry.raw_answer = answer
         if self.is_dictionary then
           if not entry.is_regeneration and answer and answer ~= "" then
             local saved, err = save_lookup_entry(self.plugin.path, entry.selection, entry.selection_context)
@@ -152,6 +158,7 @@ function RecursiveLookup:run(entry)
           entry.answer_text = viewer.text
           entry.header_text = viewer.header_text
           entry.text_lookup_enabled = viewer.text_lookup_enabled
+          viewer.save_note_enabled = entry.raw_answer ~= nil and entry.raw_answer:match("%S") ~= nil
           viewer:refreshHistoryButtons()
         end
         if entry.tts_request then TTS.mark_text_query_finished(entry.tts_request) end
