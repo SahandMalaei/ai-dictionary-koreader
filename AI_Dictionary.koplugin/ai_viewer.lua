@@ -225,6 +225,8 @@ local AIViewer = InputContainer:extend {
 
   onAskQuestion = nil,
   onPronunciation = nil,
+  onSaveNote = nil,
+  save_note_enabled = false,
   onDeepDive = nil,
   deep_dive_focus = nil,
   text_selection_callback = nil,
@@ -358,6 +360,17 @@ function AIViewer:init()
       hold_callback = self.default_hold_callback,
     },
   }
+  if self.onSaveNote then
+    table.insert(default_buttons, {
+      id = "save_note",
+      text = "\u{F044}", -- Font Awesome pencil-square-o from KOReader's symbol font
+      enabled = self.save_note_enabled == true,
+      callback = function()
+        self:SaveAsNote()
+      end,
+      hold_callback = self.default_hold_callback,
+    })
+  end
   if self.onPronunciation then
     table.insert(default_buttons, {
       text = _("🔉"),
@@ -902,11 +915,34 @@ function AIViewer:Regenerate()
   self.benedict:Regenerate(self)
 end
 
+function AIViewer:SaveAsNote()
+  if self:isTextLookupPending() or not self.save_note_enabled or not self.onSaveNote then
+    return true
+  end
+  local started, err = self.onSaveNote()
+  if not started and err then
+    UIManager:show(Notification:new { text = _("Could not save the AI response as a note.") })
+    return nil, err
+  end
+  return true
+end
+
 function AIViewer:refreshHistoryButtons()
-  if not self.lookup_history then return end
-  for offset, button in pairs({ [-1] = self.history_back_button, [1] = self.history_forward_button }) do
-    set_history_button_available(button,
-      not self:isTextLookupPending() and self.lookup_history:can_move(offset))
+  if self.lookup_history then
+    for offset, button in pairs({ [-1] = self.history_back_button, [1] = self.history_forward_button }) do
+      set_history_button_available(button,
+        not self:isTextLookupPending() and self.lookup_history:can_move(offset))
+    end
+  end
+  if self.onSaveNote then
+    local button = self.button_table:getButtonById("save_note")
+    if button then
+      if self.save_note_enabled and not self:isTextLookupPending() then
+        button:enable()
+      else
+        button:disable()
+      end
+    end
   end
   -- Repaint the underlying text as well when an overlay disappears. A direct
   -- Button:refresh() would paint an opaque rectangle over that text.
@@ -1127,6 +1163,10 @@ function AIViewer:update(new_text, new_header_text, options)
   if options.user_scroll_enabled ~= nil then
     user_scroll_enabled = options.user_scroll_enabled
   end
+  local save_note_enabled = self.save_note_enabled
+  if options.save_note_enabled ~= nil then
+    save_note_enabled = options.save_note_enabled
+  end
   local updated_viewer = AIViewer:new {
     title = self.title,
     text = new_text,
@@ -1136,6 +1176,8 @@ function AIViewer:update(new_text, new_header_text, options)
     buttons_table = self.buttons_table,
     onAskQuestion = self.onAskQuestion,
     onPronunciation = self.onPronunciation,
+    onSaveNote = self.onSaveNote,
+    save_note_enabled = save_note_enabled,
     onDeepDive = on_deep_dive,
     deep_dive_focus = deep_dive_focus,
     text_selection_callback = self.text_selection_callback,

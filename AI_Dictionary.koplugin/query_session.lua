@@ -12,6 +12,7 @@ local RecursiveLookup = require("recursive_lookup")
 local REQUEST_TIMEOUT_SECONDS = require("constants").network.request_timeout_seconds
 local TTS = require("tts")
 local queryAI = require("ai_query")
+local util = require("util")
 local WikipediaImage = require("wikipedia_image")
 
 local QuerySession = {}
@@ -67,6 +68,7 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
   local last_rendered_answer = nil
   local cancel_stream
 
+  if session then session.raw_answer = nil end
   current_viewer.user_scroll_enabled = false
 
   local function refresh_current_viewer()
@@ -315,6 +317,7 @@ function QuerySession.stream_answer(chatgpt_viewer, message_history, is_dictiona
         current_viewer.deep_dive_focus = session and session.deep_dive_focus or false
         current_viewer.text_lookup_enabled = session and session.text_lookup_callback ~= nil or false
       end
+      if session then session.raw_answer = visible end
       if on_success then
         on_success(visible)
       end
@@ -400,11 +403,32 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
   local ui = plugin.ui
   local context = Context.build_query_context(plugin, reader_highlight_instance, dialog_title)
   local query_text = resolve_query(query, context.replacements)
+  local save_note_callback
+  local highlight = ui and ui.highlight
+  if context.reader_selection and highlight
+      and type(highlight.saveHighlight) == "function"
+      and type(highlight.clear) == "function"
+      and type(highlight.editNote) == "function" then
+    save_note_callback = ErrorBoundary.wrap("save AI response as note", function(note_text)
+      if type(note_text) ~= "string" or note_text:match("^%s*$") then return end
+      local previous_selection = highlight.selected_text
+      highlight.selected_text = util.tableDeepCopy(context.reader_selection)
+      local ok, index = pcall(highlight.saveHighlight, highlight)
+      if not ok or not index then
+        highlight.selected_text = previous_selection
+        error(ok and "KOReader could not create an annotation for the selected text" or index)
+      end
+      highlight:clear()
+      highlight:editNote(index, true, note_text)
+      return true
+    end)
+  end
   close_selection_highlight(ui, true)
   if dialog_title == "AI Dictionary" or dialog_title == "AI Explain" then
     return RecursiveLookup.start {
       plugin = plugin,
       context = context,
+      save_note_callback = save_note_callback,
       title = dialog_title,
       is_dictionary = dialog_title == "AI Dictionary",
       image_protocol = Config.is_images_enabled(),
@@ -421,6 +445,10 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
     text = ONLINE_WAIT_MESSAGE,
     benedict = plugin,
     lookup_session = session,
+    onSaveNote = save_note_callback and function()
+      return save_note_callback(session.raw_answer)
+    end or nil,
+    save_note_enabled = false,
     user_scroll_enabled = false,
     bottom_sheet = true,
     bottom_sheet_position = context.viewer_position,
@@ -451,7 +479,13 @@ function QuerySession.query(plugin, reader_highlight_instance, dialog_title, pre
     session.query_start_action = nil
     if session.cancelled then return end
     QuerySession.stream_answer(chatgpt_viewer, session.message_history, false,
-      context.display_selection, preface_with_selection, nil, "dictionary", nil,
+      context.display_selection, preface_with_selection, nil, "dictionary", function()
+        local viewer = session.current_viewer
+        if viewer then
+          viewer.save_note_enabled = session.raw_answer ~= nil and session.raw_answer:match("%S") ~= nil
+          viewer:refreshHistoryButtons()
+        end
+      end,
       Config.is_debug_mode_enabled() and query_text or nil, session)
   end)
   UIManager:scheduleIn(0.01, session.query_start_action)
@@ -495,12 +529,14 @@ function QuerySession.regenerate(plugin, chatgpt_viewer)
   local updated_viewer = chatgpt_viewer:update(ONLINE_WAIT_MESSAGE, nil, {
     user_scroll_enabled = false,
     text_lookup_enabled = false,
+    save_note_enabled = false,
   })
   WikipediaImage.free(old_images and old_images[1])
 
   if session then
     session.cancelled = false
     session.stream_finished = false
+    session.raw_answer = nil
     session.image_protocol = state.last_image_protocol
     session.current_viewer = updated_viewer
     session.image_descriptor = nil
@@ -551,6 +587,11 @@ function QuerySession.regenerate(plugin, chatgpt_viewer)
         function()
           if tts_request then
             TTS.mark_text_query_finished(tts_request)
+          end
+          local viewer = session.current_viewer
+          if viewer and viewer.onSaveNote then
+            viewer.save_note_enabled = session.raw_answer ~= nil and session.raw_answer:match("%S") ~= nil
+            viewer:refreshHistoryButtons()
           end
         end,
         Config.is_debug_mode_enabled() and state.last_query or nil,

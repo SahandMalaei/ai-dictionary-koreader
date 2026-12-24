@@ -19,10 +19,19 @@ package.loaded.configuration_manager = {
   is_debug_mode_enabled = function() return false end,
   is_english_output = function() return true end,
 }
+package.loaded.util = {
+  tableDeepCopy = function(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for key, item in pairs(value) do copy[key] = package.loaded.util.tableDeepCopy(item) end
+    return copy
+  end,
+}
 package.loaded.context = { build_query_context = function()
   return {
     selected_text = "beaver", display_selection = "beaver", selection_context = "book context",
     replacements = { ["{selection}"] = "beaver" }, viewer_position = "bottom",
+    reader_selection = { text = "beaver", pos0 = { page = 1 }, pos1 = { page = 1 } },
   }
 end }
 package.loaded.lookups_log = function(_, selection, context)
@@ -43,8 +52,10 @@ function Viewer:isTextLookupPending()
 end
 function Viewer:cancelPendingTextLookup() self.pending_text_lookup = nil end
 function Viewer:refreshHistoryButtons()
-  self.back_enabled = self.lookup_history:can_move(-1)
-  self.forward_enabled = self.lookup_history:can_move(1)
+  if self.lookup_history then
+    self.back_enabled = self.lookup_history:can_move(-1)
+    self.forward_enabled = self.lookup_history:can_move(1)
+  end
 end
 function Viewer:update(text, header, options)
   local copy = {}
@@ -120,7 +131,21 @@ package.loaded.ai_query = function(messages, callbacks)
 end
 
 local Query = require("query_session")
-local plugin = { path = ".", ui = { highlight = { onClose = function() end } } }
+local saved_notes = {}
+local saved_selection
+local plugin = { path = ".", ui = { highlight = {
+  onClose = function() end,
+  saveHighlight = function(self)
+    saved_selection = self.selected_text
+    return #saved_notes + 1
+  end,
+  clear = function(self) self.selected_text = nil end,
+  editNote = function(_, index, is_new_note, text)
+    saved_notes[#saved_notes + 1] = {
+      index = index, is_new_note = is_new_note, text = text, selection = saved_selection,
+    }
+  end,
+} } }
 function plugin:Regenerate(viewer) Query.regenerate(self, viewer) end
 function plugin:playDictionaryPronunciation(request) self.spoken = request.text end
 local function start(kind)
@@ -154,9 +179,16 @@ local function contains(text, value) assert(text:find(value, 1, true), text .. "
 -- Cached text, headers, pronunciation and images; delayed images stay on their node.
 local history = start()
 assert(requests[#requests].callbacks.feature == "dictionary")
+assert(UI.active.onSaveNote and not UI.active.save_note_enabled)
 assert(not history:can_move(-1) and not history:can_move(1))
 finish("[Beaver]Definition: first answer")
 local first = history:current()
+assert(UI.active.save_note_enabled)
+plugin.ui.highlight.selected_text = { text = "unrelated selection" }
+UI.active.onSaveNote()
+assert(#saved_notes == 1 and saved_notes[1].text == "Definition: first answer")
+assert(saved_notes[1].index == 1 and saved_notes[1].is_new_note)
+assert(saved_notes[1].selection.text == "beaver" and saved_notes[1].selection.pos0.page == 1)
 local first_text, first_header = UI.active.text, UI.active.header_text
 local first_image_job = image_jobs[#image_jobs]
 lookup("rodent")
@@ -358,10 +390,17 @@ android = false
 -- The non-recursive Simplify and report flows still render and regenerate.
 start("AI Simplify")
 assert(requests[#requests].callbacks.feature == "dictionary")
+assert(UI.active.onSaveNote and not UI.active.save_note_enabled)
 finish("simplified answer")
 assert(not UI.active.lookup_history)
-regenerate(); finish("regenerated simplification")
+assert(UI.active.save_note_enabled)
+UI.active.onSaveNote()
+assert(#saved_notes == 2 and saved_notes[2].text == "simplified answer")
+regenerate()
+assert(not UI.active.save_note_enabled)
+finish("regenerated simplification")
 assert(requests[#requests].callbacks.feature == "dictionary")
+assert(UI.active.save_note_enabled)
 contains(UI.active.text, "regenerated simplification")
 UI.active:onClose()
 local report = Viewer:new { text = "loading", benedict = plugin }
